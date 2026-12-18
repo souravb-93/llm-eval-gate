@@ -72,10 +72,15 @@ The table of scores goes to the job summary and the scores file is kept as an ar
 ## Status: what is and is not verified
 - Verified: 24 tests pass locally (thresholds, baseline, judge parsing, and real pytest runs
   inside pytest through `pytester`, including the failing exit code). Lint is clean.
-- **Not verified:** the GitHub Action has never run on GitHub; it is written from the Actions
-  documentation. The CI workflow has not run either. No real LLM judge was called: the tests and
-  the example use a stand-in model. The DeepEval adapter is tested with a stub metric that has
-  the shape of a DeepEval metric, not with a real `GEval` call.
+- Verified on GitHub Actions: the test matrix (Python 3.11, 3.12, 3.13) passes, and the
+  `gate-example` job runs this repository's own composite action end to end against
+  `examples/` on an Ubuntu runner: it installs the package, runs pytest with the plugin, passes
+  the gate and uploads the scores artifact.
+- **Not verified:** no real LLM judge was called: the tests and the example use a stand-in model,
+  so judge quality and cost are unmeasured. The DeepEval adapter is tested with a stub metric
+  that has the shape of a DeepEval metric, not with a real `GEval` call. The action has not been
+  tried on a pull request that *fails* the gate in a real repository (the plugin's failing exit
+  code is tested through pytest, not through the action).
 - Not built: a pull request comment (the job summary is used instead), per-case history, and
   statistical tests for "is this drop real or noise". With few cases and a noisy judge, set
   `samples` above 1 and leave a margin in `max_regression`.
