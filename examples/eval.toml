@@ -1,0 +1,7 @@
+# Limits for each metric. Every key is optional; scores run from 0 to 1.
+[helpfulness]
+min_mean = 0.80        # the average over all cases
+min_each = 0.50        # no single case may score lower
+min_pass_rate = 0.80   # at least 80% of cases at or above pass_mark
+pass_mark = 0.70
+max_regression = 0.05  # may not fall more than 0.05 below the baseline

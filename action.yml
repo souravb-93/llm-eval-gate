@@ -1,0 +1,50 @@
+name: LLM quality gate
+description: Run your LLM evaluation tests and fail the job when quality drops below your thresholds.
+inputs:
+  pytest-args:
+    description: Arguments for pytest (the evaluation tests to run).
+    default: tests/evals
+  thresholds:
+    description: Path to the TOML or JSON thresholds file.
+    required: true
+  baseline:
+    description: Path to a baseline JSON file; leave empty to skip regression checks.
+    default: ""
+  python-version:
+    description: Python version.
+    default: "3.12"
+  working-directory:
+    description: Where to run pytest.
+    default: .
+  install:
+    description: Command that installs your project and its test dependencies.
+    default: pip install -e .
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install the gate and the project
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install "${{ github.action_path }}"
+        ${{ inputs.install }}
+    - name: Run the evaluation tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASELINE: ${{ inputs.baseline }}
+      run: |
+        args=(--eval-thresholds "${{ inputs.thresholds }}" --eval-report "$GITHUB_STEP_SUMMARY" --eval-scores-out eval-scores.json)
+        if [ -n "$BASELINE" ]; then args+=(--eval-baseline "$BASELINE"); fi
+        python -m pytest ${{ inputs.pytest-args }} "${args[@]}"
+    - name: Keep the scores
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: llm-eval-scores
+        path: ${{ inputs.working-directory }}/eval-scores.json
+        if-no-files-found: ignore
